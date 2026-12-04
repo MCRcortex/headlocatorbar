@@ -1,9 +1,9 @@
 package me.cortex.facebar.mixin;
 
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.contextualbar.LocatorBar;
 import net.minecraft.client.resources.WaypointStyle;
 import net.minecraft.resources.Identifier;
@@ -26,7 +26,7 @@ public class MixinLocatorBar {
     @Unique private Identifier blitOverride;
     @Unique private TrackedWaypoint waypoint;
 
-    @Inject(method = "lambda$extractRenderState$1", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",shift = At.Shift.BEFORE))
+    @Inject(method = "lambda$extractRenderState$1", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",shift = At.Shift.BEFORE))
     private void injectRender(Entity entity, Level level, PartialTickSupplier partialTickSupplier, GuiGraphicsExtractor guiGraphics, int i, TrackedWaypoint trackedWaypoint, CallbackInfo ci) {
         this.waypoint = trackedWaypoint;
         var connection = Minecraft.getInstance().getConnection();
@@ -38,15 +38,15 @@ public class MixinLocatorBar {
         }
     }
 
-    @Redirect(method = "lambda$extractRenderState$1", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V"))
-    private void redirectBlit(GuiGraphicsExtractor instance, RenderPipeline renderPipeline, Identifier resourceLocation, int i, int j, int k, int l, int m) {
+    @Redirect(method = "lambda$extractRenderState$1", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIII)V"))
+    private void redirectBlit(GuiGraphicsExtractor instance, GuiPipeline renderPipeline, Identifier resourceLocation, int i, int j, int k, int l, int m) {
         if (this.blitOverride == null) {
             instance.blitSprite(renderPipeline, resourceLocation, i, j, k, l, m);
         } else {
             float distance = Mth.sqrt((float)this.waypoint.distanceSquared(this.minecraft.getCameraEntity()));
             Waypoint.Icon icon = this.waypoint.icon();
             WaypointStyle style = this.minecraft.gui.hud.getWaypointStyles().get(icon.style);
-            float progress = 1-Mth.clamp((distance-style.nearDistance())/(style.farDistance()-style.nearDistance()),0,1);
+            float progress = 1-Math.clamp((distance-style.nearDistance())/(style.farDistance()-style.nearDistance()),0,1);
             k = Mth.lerpInt(progress, 4*100+100, (k)*100);
             l = Mth.lerpInt(progress, 4*100+100, (l)*100);
             instance.pose().pushMatrix();

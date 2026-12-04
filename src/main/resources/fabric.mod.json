@@ -18,8 +18,8 @@
     "facebar.mixins.json"
   ],
   "depends": {
-    "minecraft": ">=26.3",
-    "fabricloader": ">=0.19.5",
+    "minecraft": ">26.3",
+    "fabricloader": ">=0.20.0",
     "java": ">=25"
   }
 }
